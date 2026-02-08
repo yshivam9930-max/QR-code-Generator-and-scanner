@@ -1,0 +1,586 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>QR Code Generator & Scanner</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 20px;
+        }
+
+        .container {
+            background: white;
+            border-radius: 20px;
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
+            max-width: 500px;
+            width: 100%;
+            overflow: hidden;
+        }
+
+        .tabs {
+            display: flex;
+            background: #f8f9fa;
+        }
+
+        .tab {
+            flex: 1;
+            padding: 20px;
+            text-align: center;
+            background: #f8f9fa;
+            border: none;
+            cursor: pointer;
+            font-size: 16px;
+            font-weight: 600;
+            color: #666;
+            transition: all 0.3s ease;
+            border-bottom: 3px solid transparent;
+        }
+
+        .tab:hover {
+            background: #e9ecef;
+        }
+
+        .tab.active {
+            color: #667eea;
+            background: white;
+            border-bottom-color: #667eea;
+        }
+
+        .tab-content {
+            display: none;
+            padding: 30px;
+        }
+
+        .tab-content.active {
+            display: block;
+            animation: fadeIn 0.3s ease;
+        }
+
+        @keyframes fadeIn {
+            from {
+                opacity: 0;
+                transform: translateY(10px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        h2 {
+            color: #333;
+            margin-bottom: 20px;
+            font-size: 24px;
+        }
+
+        .input-group {
+            margin-bottom: 20px;
+        }
+
+        label {
+            display: block;
+            margin-bottom: 8px;
+            color: #555;
+            font-weight: 500;
+        }
+
+        input[type="text"],
+        textarea,
+        select {
+            width: 100%;
+            padding: 12px;
+            border: 2px solid #e0e0e0;
+            border-radius: 8px;
+            font-size: 14px;
+            transition: border-color 0.3s ease;
+            font-family: inherit;
+        }
+
+        input[type="text"]:focus,
+        textarea:focus,
+        select:focus {
+            outline: none;
+            border-color: #667eea;
+        }
+
+        textarea {
+            resize: vertical;
+            min-height: 100px;
+        }
+
+        .size-selector {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 20px;
+        }
+
+        .size-option {
+            flex: 1;
+            padding: 10px;
+            text-align: center;
+            border: 2px solid #e0e0e0;
+            border-radius: 8px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            background: white;
+        }
+
+        .size-option:hover {
+            border-color: #667eea;
+        }
+
+        .size-option.active {
+            background: #667eea;
+            color: white;
+            border-color: #667eea;
+        }
+
+        button {
+            width: 100%;
+            padding: 14px;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border: none;
+            border-radius: 8px;
+            font-size: 16px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: transform 0.2s ease, box-shadow 0.2s ease;
+        }
+
+        button:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(102, 126, 234, 0.4);
+        }
+
+        button:active {
+            transform: translateY(0);
+        }
+
+        button:disabled {
+            opacity: 0.6;
+            cursor: not-allowed;
+        }
+
+        #qrcode {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            margin: 20px 0;
+            padding: 20px;
+            background: #f8f9fa;
+            border-radius: 12px;
+            min-height: 200px;
+        }
+
+        #qrcode canvas,
+        #qrcode img {
+            max-width: 100%;
+            height: auto;
+        }
+
+        .download-btn {
+            margin-top: 15px;
+            background: linear-gradient(135deg, #11998e 0%, #38ef7d 100%);
+        }
+
+        .video-container {
+            position: relative;
+            width: 100%;
+            background: #000;
+            border-radius: 12px;
+            overflow: hidden;
+            margin-bottom: 20px;
+        }
+
+        #video {
+            width: 100%;
+            display: block;
+        }
+
+        #canvas {
+            display: none;
+        }
+
+        .scanner-result {
+            margin-top: 20px;
+            padding: 15px;
+            background: #e8f5e9;
+            border-left: 4px solid #4caf50;
+            border-radius: 8px;
+            display: none;
+        }
+
+        .scanner-result.show {
+            display: block;
+            animation: slideIn 0.3s ease;
+        }
+
+        @keyframes slideIn {
+            from {
+                opacity: 0;
+                transform: translateX(-20px);
+            }
+            to {
+                opacity: 1;
+                transform: translateX(0);
+            }
+        }
+
+        .scanner-result h3 {
+            color: #2e7d32;
+            margin-bottom: 10px;
+            font-size: 16px;
+        }
+
+        .scanner-result p {
+            color: #333;
+            word-break: break-all;
+            margin-bottom: 10px;
+        }
+
+        .copy-btn {
+            background: #4caf50;
+            margin-top: 10px;
+        }
+
+        .error-message {
+            color: #d32f2f;
+            background: #ffebee;
+            padding: 12px;
+            border-radius: 8px;
+            margin-bottom: 15px;
+            display: none;
+            border-left: 4px solid #d32f2f;
+        }
+
+        .error-message.show {
+            display: block;
+        }
+
+        .info-text {
+            font-size: 14px;
+            color: #666;
+            margin-top: 10px;
+            text-align: center;
+        }
+
+        .loading {
+            text-align: center;
+            padding: 20px;
+            color: #666;
+        }
+
+        .spinner {
+            border: 3px solid #f3f3f3;
+            border-top: 3px solid #667eea;
+            border-radius: 50%;
+            width: 40px;
+            height: 40px;
+            animation: spin 1s linear infinite;
+            margin: 0 auto 10px;
+        }
+
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="tabs">
+            <button class="tab active" onclick="switchTab('generator')">
+                <span>📱 Generator</span>
+            </button>
+            <button class="tab" onclick="switchTab('scanner')">
+                <span>🔍 Scanner</span>
+            </button>
+        </div>
+
+        <!-- Generator Tab -->
+        <div id="generator" class="tab-content active">
+            <h2>Generate QR Code</h2>
+            
+            <div class="input-group">
+                <label for="qr-type">QR Code Type:</label>
+                <select id="qr-type" onchange="updatePlaceholder()">
+                    <option value="text">Plain Text</option>
+                    <option value="url">Website URL</option>
+                    <option value="email">Email</option>
+                    <option value="phone">Phone Number</option>
+                    <option value="sms">SMS</option>
+                    <option value="wifi">WiFi</option>
+                </select>
+            </div>
+
+            <div class="input-group">
+                <label for="qr-text">Content:</label>
+                <textarea id="qr-text" placeholder="Enter text or URL to generate QR code"></textarea>
+            </div>
+
+            <div class="input-group">
+                <label>QR Code Size:</label>
+                <div class="size-selector">
+                    <div class="size-option" onclick="selectSize(128)">Small<br>128px</div>
+                    <div class="size-option active" onclick="selectSize(256)">Medium<br>256px</div>
+                    <div class="size-option" onclick="selectSize(512)">Large<br>512px</div>
+                </div>
+            </div>
+
+            <button onclick="generateQRCode()">Generate QR Code</button>
+
+            <div id="qrcode"></div>
+
+            <button class="download-btn" id="download-btn" style="display: none;" onclick="downloadQRCode()">
+                Download QR Code
+            </button>
+        </div>
+
+        <!-- Scanner Tab -->
+        <div id="scanner" class="tab-content">
+            <h2>Scan QR Code</h2>
+            
+            <div class="error-message" id="scanner-error"></div>
+
+            <div class="video-container" id="video-container" style="display: none;">
+                <video id="video" autoplay playsinline></video>
+            </div>
+
+            <canvas id="canvas"></canvas>
+
+            <button id="start-scan-btn" onclick="startScanner()">Start Camera</button>
+            <button id="stop-scan-btn" style="display: none; background: #f44336;" onclick="stopScanner()">Stop Camera</button>
+
+            <div class="scanner-result" id="scanner-result">
+                <h3>✅ QR Code Detected!</h3>
+                <p id="scanned-text"></p>
+                <button class="copy-btn" onclick="copyResult()">Copy to Clipboard</button>
+            </div>
+
+            <p class="info-text">Allow camera access to scan QR codes</p>
+        </div>
+    </div>
+
+    <!-- QR Code Library -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+    
+    <!-- ZXing Library for scanning -->
+    <script src="https://unpkg.com/@zxing/library@latest/umd/index.min.js"></script>
+
+    <script>
+        let currentSize = 256;
+        let qrCodeInstance = null;
+        let codeReader = null;
+        let selectedDeviceId = null;
+
+        // Tab switching
+        function switchTab(tabName) {
+            const tabs = document.querySelectorAll('.tab');
+            const contents = document.querySelectorAll('.tab-content');
+            
+            tabs.forEach(tab => tab.classList.remove('active'));
+            contents.forEach(content => content.classList.remove('active'));
+            
+            event.target.closest('.tab').classList.add('active');
+            document.getElementById(tabName).classList.add('active');
+
+            // Stop scanner when switching away
+            if (tabName === 'generator' && codeReader) {
+                stopScanner();
+            }
+        }
+
+        // Update placeholder based on QR type
+        function updatePlaceholder() {
+            const type = document.getElementById('qr-type').value;
+            const textarea = document.getElementById('qr-text');
+            
+            const placeholders = {
+                'text': 'Enter any text',
+                'url': 'https://example.com',
+                'email': 'example@email.com',
+                'phone': '+1234567890',
+                'sms': '+1234567890',
+                'wifi': 'WIFI:T:WPA;S:NetworkName;P:Password;;'
+            };
+            
+            textarea.placeholder = placeholders[type] || 'Enter content';
+            textarea.value = '';
+        }
+
+        // Size selection
+        function selectSize(size) {
+            currentSize = size;
+            document.querySelectorAll('.size-option').forEach(opt => {
+                opt.classList.remove('active');
+            });
+            event.target.classList.add('active');
+        }
+
+        // Generate QR Code
+        function generateQRCode() {
+            const text = document.getElementById('qr-text').value.trim();
+            const type = document.getElementById('qr-type').value;
+            
+            if (!text) {
+                alert('Please enter some content to generate QR code');
+                return;
+            }
+
+            let qrContent = text;
+            
+            // Format content based on type
+            if (type === 'email' && !text.startsWith('mailto:')) {
+                qrContent = 'mailto:' + text;
+            } else if (type === 'phone' && !text.startsWith('tel:')) {
+                qrContent = 'tel:' + text;
+            } else if (type === 'sms' && !text.startsWith('sms:')) {
+                qrContent = 'sms:' + text;
+            }
+
+            // Clear previous QR code
+            const qrcodeDiv = document.getElementById('qrcode');
+            qrcodeDiv.innerHTML = '';
+
+            // Generate new QR code
+            qrCodeInstance = new QRCode(qrcodeDiv, {
+                text: qrContent,
+                width: currentSize,
+                height: currentSize,
+                colorDark: '#000000',
+                colorLight: '#ffffff',
+                correctLevel: QRCode.CorrectLevel.H
+            });
+
+            // Show download button
+            setTimeout(() => {
+                document.getElementById('download-btn').style.display = 'block';
+            }, 100);
+        }
+
+        // Download QR Code
+        function downloadQRCode() {
+            const canvas = document.querySelector('#qrcode canvas');
+            if (!canvas) {
+                const img = document.querySelector('#qrcode img');
+                if (img) {
+                    const link = document.createElement('a');
+                    link.download = 'qrcode.png';
+                    link.href = img.src;
+                    link.click();
+                }
+                return;
+            }
+
+            canvas.toBlob(function(blob) {
+                const url = URL.createObjectURL(blob);
+                const link = document.createElement('a');
+                link.download = 'qrcode.png';
+                link.href = url;
+                link.click();
+                URL.revokeObjectURL(url);
+            });
+        }
+
+        // Start QR Scanner
+        async function startScanner() {
+            const errorDiv = document.getElementById('scanner-error');
+            errorDiv.classList.remove('show');
+            
+            try {
+                codeReader = new ZXing.BrowserQRCodeReader();
+                const videoInputDevices = await codeReader.listVideoInputDevices();
+                
+                if (videoInputDevices.length === 0) {
+                    throw new Error('No camera found on this device');
+                }
+
+                selectedDeviceId = videoInputDevices[0].deviceId;
+                
+                document.getElementById('video-container').style.display = 'block';
+                document.getElementById('start-scan-btn').style.display = 'none';
+                document.getElementById('stop-scan-btn').style.display = 'block';
+
+                codeReader.decodeFromVideoDevice(selectedDeviceId, 'video', (result, err) => {
+                    if (result) {
+                        document.getElementById('scanned-text').textContent = result.text;
+                        document.getElementById('scanner-result').classList.add('show');
+                        
+                        // Play success sound (optional)
+                        playBeep();
+                    }
+                });
+
+            } catch (err) {
+                errorDiv.textContent = err.message || 'Error accessing camera. Please check permissions.';
+                errorDiv.classList.add('show');
+                console.error(err);
+            }
+        }
+
+        // Stop QR Scanner
+        function stopScanner() {
+            if (codeReader) {
+                codeReader.reset();
+                codeReader = null;
+            }
+            
+            document.getElementById('video-container').style.display = 'none';
+            document.getElementById('start-scan-btn').style.display = 'block';
+            document.getElementById('stop-scan-btn').style.display = 'none';
+            document.getElementById('scanner-result').classList.remove('show');
+        }
+
+        // Copy scanned result
+        function copyResult() {
+            const text = document.getElementById('scanned-text').textContent;
+            navigator.clipboard.writeText(text).then(() => {
+                const btn = event.target;
+                const originalText = btn.textContent;
+                btn.textContent = '✓ Copied!';
+                setTimeout(() => {
+                    btn.textContent = originalText;
+                }, 2000);
+            });
+        }
+
+        // Play beep sound on successful scan
+        function playBeep() {
+            const audioContext = new (window.AudioContext || window.webkitAudioContext)();
+            const oscillator = audioContext.createOscillator();
+            const gainNode = audioContext.createGain();
+            
+            oscillator.connect(gainNode);
+            gainNode.connect(audioContext.destination);
+            
+            oscillator.frequency.value = 800;
+            oscillator.type = 'sine';
+            gainNode.gain.value = 0.3;
+            
+            oscillator.start(audioContext.currentTime);
+            oscillator.stop(audioContext.currentTime + 0.1);
+        }
+
+        // Cleanup on page unload
+        window.addEventListener('beforeunload', () => {
+            if (codeReader) {
+                codeReader.reset();
+            }
+        });
+    </script>
+</body>
+</html>
